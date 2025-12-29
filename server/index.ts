@@ -1,8 +1,24 @@
 import { Hono } from "hono";
 import { auth } from "./lib/auth";
-import { todos } from "./routes/todo.toutes";
+import { todos } from "./routes/todo.routes";
+import * as z from "zod";
+import { password } from "bun";
+import { zValidator } from "@hono/zod-validator";
 
-const app = new Hono().basePath("/api");
+const schema = z.strictObject({
+  email: z.email({ error: "email is invalid" }),
+  password: z.string({ error: "password is invalid" }).min(6),
+  // hello: z.number({ error: "hello is invalid" }),
+});
+
+const app = new Hono()
+  .basePath("/api")
+  .post("/example", zValidator("json", schema), async (c) => {
+    const payload = await c.req.json();
+
+    console.log("THIS IS MY PAYLOAD: ", payload);
+    return c.text("Todo route is working!");
+  });
 
 const router = app
   .on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw))

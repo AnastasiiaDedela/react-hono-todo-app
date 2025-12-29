@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { createTodo, getTodosByUserId } from "../db/queries";
+import { createTodo, getTodosByUserId, updateTodoById } from "../db/queries";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { HonoEnv } from "../types";
+import { validator } from "hono/validator";
 
 export const todos = new Hono<HonoEnv>()
   .use(authMiddleware)
@@ -28,4 +29,29 @@ export const todos = new Hono<HonoEnv>()
       console.error(`Failed to create todo : ${error}`);
       return c.json({ error: "Failed to create todo" }, 500);
     }
-  });
+  })
+  .put(
+    "/:id",
+    validator("json", (value, c) => {
+      return {
+        todoId: value["todoId"],
+        title: value["title"],
+      } as { todoId: string; title: string };
+    }),
+    async (c) => {
+      const user = c.get("user");
+      const { todoId, title } = await c.req.json();
+
+      try {
+        if (!title || typeof title !== "string") {
+          return c.json({ error: "New title is required" }, 400);
+        }
+
+        const todo = await updateTodoById(user.id, todoId, title);
+        return c.json(todo);
+      } catch (error) {
+        console.error(`Failed to update todo : ${error}`);
+        return c.json({ error: "Failed to update todo" }, 500);
+      }
+    }
+  );

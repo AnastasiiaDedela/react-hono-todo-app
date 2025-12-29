@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { hc } from 'hono/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleX } from 'lucide-react'
+import { Check, CircleX, Edit2 } from 'lucide-react'
 import { useState } from 'react'
 import type { AppType } from '../../../server/index'
 
@@ -13,6 +13,11 @@ export const Route = createFileRoute('/todos')({
 
 function RouteComponent() {
   const [todo, setTodo] = useState('')
+  const [editedTodo, setEditedTodo] = useState<{
+    id: string
+    title: string
+  } | null>(null)
+
   const queryClient = useQueryClient()
 
   const { data, isError, error, isLoading } = useQuery({
@@ -41,6 +46,32 @@ function RouteComponent() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['todos'] })
       setTodo('')
+    },
+  })
+
+  const updateTodo = useMutation({
+    mutationFn: async ({
+      todoId,
+      title,
+    }: {
+      todoId: string
+      title: string
+    }) => {
+      client.api.todos[':id'].$put
+      const res = await client.api.todos[':id'].$put({
+        param: { id: todoId },
+        json: { title, todoId },
+      })
+
+      if (!res.ok) {
+        throw new Error('failed to update todo')
+      }
+
+      return res.json()
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['todos'] })
+      setEditedTodo(null)
     },
   })
 
@@ -81,12 +112,46 @@ function RouteComponent() {
           </>
         )}
         {data?.map((task) => (
-          <div>
-            <div className="flex flex-row items-center gap-3">
+          <div key={task.id} className="flex flex-col gap-1">
+            <div className="flex items-center gap-3">
               <input type="checkbox" className="checkbox checkbox-primary" />
-              <div>{task.title}</div>
+              {editedTodo?.id === task.id ? (
+                <>
+                  <input
+                    className="input input-neutral w-full max-w-xs"
+                    value={editedTodo.title}
+                    onChange={(e) =>
+                      setEditedTodo({
+                        ...editedTodo,
+                        title: e.target.value,
+                      })
+                    }
+                  ></input>
+                  <Check
+                    size={15}
+                    onClick={() => {
+                      updateTodo.mutate({
+                        todoId: editedTodo.id,
+                        title: editedTodo.title,
+                      })
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="flex-1">{task.title}</div>
+                  <Edit2
+                    size={15}
+                    onClick={() => {
+                      setEditedTodo({ id: task.id, title: task.title })
+                    }}
+                  />
+                </>
+              )}
             </div>
-            <p>{task.description}</p>
+            {task.description && (
+              <p className="pl-10 text-sm">{task.description}</p>
+            )}
           </div>
         ))}
       </div>
