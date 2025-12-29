@@ -35,3 +35,12 @@ export const updateTodoById = async (
 
   return todo;
 };
+
+export const deleteTodoById = async (userId: string, todoId: string) => {
+  const [deletedTodo] = await db
+    .delete(todos)
+    .where(and(eq(todos.id, todoId), eq(todos.userId, userId)))
+    .returning();
+
+  return deletedTodo;
+};

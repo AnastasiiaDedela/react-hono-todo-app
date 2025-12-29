@@ -1,8 +1,14 @@
 import { Hono } from "hono";
-import { createTodo, getTodosByUserId, updateTodoById } from "../db/queries";
+import {
+  createTodo,
+  deleteTodoById,
+  getTodosByUserId,
+  updateTodoById,
+} from "../db/queries";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { HonoEnv } from "../types";
 import { validator } from "hono/validator";
+import { user } from "../../auth-schema";
 
 export const todos = new Hono<HonoEnv>()
   .use(authMiddleware)
@@ -52,6 +58,26 @@ export const todos = new Hono<HonoEnv>()
       } catch (error) {
         console.error(`Failed to update todo : ${error}`);
         return c.json({ error: "Failed to update todo" }, 500);
+      }
+    }
+  )
+  .delete(
+    "/:id",
+    validator("json", (value, c) => {
+      return {
+        todoId: value["todoId"],
+      } as { todoId: string };
+    }),
+    async (c) => {
+      const user = c.get("user");
+      const { todoId } = await c.req.json();
+
+      try {
+        const deletedTodo = deleteTodoById(user.id, todoId);
+        return c.json(deletedTodo);
+      } catch (error) {
+        console.error(`Failed to delete todo : ${error}`);
+        return c.json({ error: "Failed to delete todo" }, 500);
       }
     }
   );

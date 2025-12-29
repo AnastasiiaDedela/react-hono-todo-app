@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { hc } from 'hono/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, CircleX, Edit2 } from 'lucide-react'
+import { Check, CircleX, Edit2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { AppType } from '../../../server/index'
 
@@ -27,6 +27,7 @@ function RouteComponent() {
       if (!res.ok) {
         throw new Error('failed to fetch todos')
       }
+      console.log('DATA:  ', Boolean(data?.length))
       return res.json()
     },
   })
@@ -57,7 +58,6 @@ function RouteComponent() {
       todoId: string
       title: string
     }) => {
-      client.api.todos[':id'].$put
       const res = await client.api.todos[':id'].$put({
         param: { id: todoId },
         json: { title, todoId },
@@ -72,6 +72,23 @@ function RouteComponent() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['todos'] })
       setEditedTodo(null)
+    },
+  })
+
+  const deleteTodo = useMutation({
+    mutationFn: async (todoId: string) => {
+      const res = await client.api.todos[':id'].$delete({
+        param: { id: todoId },
+        json: { todoId },
+      })
+      if (!res.ok) {
+        throw new Error('failed to update todo')
+      }
+
+      return res.json()
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['todos'] })
     },
   })
 
@@ -99,7 +116,7 @@ function RouteComponent() {
         </button>
       </div>
 
-      <h2>Your Todos</h2>
+      <h2>{data?.length ? 'Your Todos :' : 'Your task list is empty'} </h2>
       <div className="space-y-3 py-5">
         {isLoading && (
           <>
@@ -148,6 +165,12 @@ function RouteComponent() {
                   />
                 </>
               )}
+              <Trash2
+                size={15}
+                onClick={() => {
+                  deleteTodo.mutate(task.id)
+                }}
+              />
             </div>
             {task.description && (
               <p className="pl-10 text-sm">{task.description}</p>
