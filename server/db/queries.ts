@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "./db";
 import { todos } from "./schema";
 
@@ -20,4 +20,27 @@ export const createTodo = async (userId: string, title: string) => {
     .returning();
 
   return todo;
+};
+
+export const updateTodoById = async (
+  userId: string,
+  todoId: string,
+  title: string
+) => {
+  const [todo] = await db
+    .update(todos)
+    .set({ title: title })
+    .where(and(eq(todos.id, todoId), eq(todos.userId, userId)))
+    .returning();
+
+  return todo;
+};
+
+export const deleteTodoById = async (userId: string, todoId: string) => {
+  const [deletedTodo] = await db
+    .delete(todos)
+    .where(and(eq(todos.id, todoId), eq(todos.userId, userId)))
+    .returning();
+
+  return deletedTodo;
 };
